@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>SKY Door Production Calculator v2.0</title>
+<title>SKY Door Production Calculator v3.0</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
 <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
@@ -23,9 +23,18 @@
   --muted: #7a80a0;
   --font: 'DM Sans', sans-serif;
   --mono: 'JetBrains Mono', monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+* { scrollbar-width: thin; scrollbar-color: var(--border) var(--bg); }
 #app { height: 100%; }
 
 .app {
@@ -76,9 +85,13 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity .15s;
+  touch-action: manipulation;
+  transition: opacity 150ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.btn-print:hover { opacity: .85; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-print:hover { opacity: .85; }
+}
+.btn-print:active { transform: scale(0.97); }
 
 .tabs {
   display: flex;
@@ -97,10 +110,14 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   padding: 12px 16px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: color .15s, border-color .15s;
+  transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out), opacity 120ms var(--ease-out);
+  touch-action: manipulation;
 }
-.tab-btn:hover { color: var(--text); }
+@media (hover: hover) and (pointer: fine) {
+  .tab-btn:hover { color: var(--text); }
+}
 .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-btn:active { opacity: 0.65; }
 
 .content {
   flex: 1;
@@ -146,6 +163,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .field-label { font-size: 13px; color: var(--text); flex: 1; }
 .field-input {
   width: 90px;
+  min-height: 36px;
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -155,9 +173,16 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   padding: 6px 10px;
   text-align: right;
   outline: none;
-  transition: border-color .15s;
+  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+  touch-action: manipulation;
+  -moz-appearance: textfield;
 }
-.field-input:focus { border-color: var(--accent); }
+.field-input::-webkit-inner-spin-button,
+.field-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.field-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79,142,247,.18);
+}
 
 .metrics-row {
   display: flex;
@@ -227,7 +252,10 @@ td {
 }
 tr:last-child td { border-bottom: none; }
 tr.clickable { cursor: pointer; }
-tr.clickable:hover td { background: rgba(79,142,247,.05); }
+tr.clickable td { transition: background 120ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  tr.clickable:hover td { background: rgba(79,142,247,.05); }
+}
 
 .mono { font-family: var(--mono); }
 
@@ -305,8 +333,52 @@ tr.clickable:hover td { background: rgba(79,142,247,.05); }
   border-radius: 50%;
   margin-right: 5px;
 }
-.color-dot.black { background: #555; border: 1px solid #888; }
+.color-dot.black { background: #9aa0b8; border: 1px solid #c0c6d8; }
 .color-dot.anodized { background: var(--accent); }
+
+.bar-settings {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.bar-settings-title {
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+}
+.bar-settings-fields {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bar-settings-derived {
+  font-size: 12px;
+  color: var(--muted);
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.bar-settings-derived .mono {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 32px 24px;
+  color: var(--muted);
+  font-size: 13px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  margin-top: 4px;
+}
 
 /* Dashboard */
 .dash-grid {
@@ -421,6 +493,11 @@ tr.clickable:hover td { background: rgba(79,142,247,.05); }
   display: flex; align-items: center; justify-content: center;
   z-index: 9999;
   backdrop-filter: blur(6px);
+  animation: overlayIn 200ms var(--ease-out);
+}
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .modal {
   background: var(--surface);
@@ -430,6 +507,11 @@ tr.clickable:hover td { background: rgba(79,142,247,.05); }
   max-width: 400px; width: 92%;
   text-align: center;
   box-shadow: 0 24px 60px rgba(0,0,0,.5);
+  animation: modalIn 220ms var(--ease-out);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
 }
 .modal-icon { font-size: 36px; margin-bottom: 14px; }
 .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
@@ -440,25 +522,44 @@ tr.clickable:hover td { background: rgba(79,142,247,.05); }
   background: var(--surface2); border: 1px solid var(--border);
   border-radius: 8px; color: var(--text);
   font-family: var(--font); font-size: 13px; font-weight: 500;
-  cursor: pointer; transition: background .15s;
+  cursor: pointer; touch-action: manipulation;
+  transition: background 150ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.btn-cancel:hover { background: var(--border); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-cancel:hover { background: var(--border); }
+}
+.btn-cancel:active { transform: scale(0.97); }
 .btn-danger {
   padding: 10px 24px;
   background: rgba(247,110,110,.15); border: 1px solid rgba(247,110,110,.35);
   border-radius: 8px; color: var(--red);
   font-family: var(--font); font-size: 13px; font-weight: 700;
-  cursor: pointer; transition: background .15s;
+  cursor: pointer; touch-action: manipulation;
+  transition: background 150ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.btn-danger:hover { background: rgba(247,110,110,.28); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-danger:hover { background: rgba(247,110,110,.28); }
+}
+.btn-danger:active { transform: scale(0.97); }
 .btn-clear {
   padding: 7px 15px;
   background: rgba(247,110,110,.1); border: 1px solid rgba(247,110,110,.25);
   border-radius: 6px; color: var(--red);
   font-family: var(--font); font-size: 13px; font-weight: 500;
-  cursor: pointer; transition: all .15s;
+  cursor: pointer; touch-action: manipulation;
+  transition: background 150ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.btn-clear:hover { background: rgba(247,110,110,.2); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-clear:hover { background: rgba(247,110,110,.2); }
+}
+.btn-clear:active { transform: scale(0.97); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 @media print {
   .screen-only { display: none !important; }
@@ -604,8 +705,6 @@ function lsSet(key, value) {
 }
 
 // ── Constants ──────────────────────────────────────────────────────────────
-const BAR_LEN = 6400;
-const USABLE   = 6360;
 const GB = new Set([9912, 9913]);
 
 const EN = {
@@ -684,7 +783,7 @@ function getHwRows(dtKey) {
 }
 
 // ── Dashboard helpers ──────────────────────────────────────────────────────
-function simMax(bom, av, color, po) {
+function simMax(bom, av, color, po, usable) {
   const st = bom.filter(([r]) => !GB.has(r));
   const rc = {};
   st.forEach(([r, c]) => { if (!rc[r]) rc[r] = []; rc[r].push(c); });
@@ -704,7 +803,7 @@ function simMax(bom, av, color, po) {
       for (const cut of [...rc[r]].sort((a, b) => b - a)) {
         let p = false;
         if (to[r]) {
-          let bi = -1, br = USABLE + 1;
+          let bi = -1, br = usable + 1;
           to[r].forEach((rem, i) => { if (rem >= cut && rem < br) { bi = i; br = rem; } });
           if (bi >= 0) { to[r][bi] -= cut; p = true; }
         }
@@ -713,7 +812,7 @@ function simMax(bom, av, color, po) {
           if (u > (a[`${r}-${color}`] || 0)) { can = false; break; }
           tu[r] = u;
           if (!to[r]) to[r] = [];
-          to[r].push(USABLE - cut);
+          to[r].push(usable - cut);
         }
       }
       if (!can) break;
@@ -726,12 +825,12 @@ function simMax(bom, av, color, po) {
   return { count: cnt, avail: na, open: ob };
 }
 
-function runCalc(es, hs) {
+function runCalc(es, hs, usable) {
   const R = {};
   for (const c of ["Black", "Anodized"]) {
     let a = { ...es }, o = {};
     for (const dt of ["Narrow Stile Double", "Medium Stile Double", "Narrow Stile Single", "Medium Stile Single"]) {
-      const r = simMax(BOMS[dt], a, c, o);
+      const r = simMax(BOMS[dt], a, c, o, usable);
       R[`${dt}-${c}`] = { total: r.count };
       a = r.avail; o = r.open;
     }
@@ -767,7 +866,7 @@ function runCalc(es, hs) {
 }
 
 // ── Plan calc ─────────────────────────────────────────────────────────────
-function calcPlan(targets, extStock, hwStock) {
+function calcPlan(targets, extStock, hwStock, usable) {
   const ext = {};
 
   for (const color of ["Black", "Anodized"]) {
@@ -788,7 +887,7 @@ function calcPlan(targets, extStock, hwStock) {
         for (let d = 0; d < qty; d++) {
           const sorted = [...cuts].sort((a, b) => b - a);
           for (const cut of sorted) {
-            let bi = -1, br = USABLE + 1;
+            let bi = -1, br = usable + 1;
             openBars.forEach((bar, i) => {
               if (bar.rem >= cut && bar.rem < br) { bi = i; br = bar.rem; }
             });
@@ -796,7 +895,7 @@ function calcPlan(targets, extStock, hwStock) {
               openBars[bi].cuts.push({ dt: ABBR[dtName], len: cut });
               openBars[bi].rem -= cut;
             } else {
-              openBars.push({ cuts: [{ dt: ABBR[dtName], len: cut }], rem: USABLE - cut });
+              openBars.push({ cuts: [{ dt: ABBR[dtName], len: cut }], rem: usable - cut });
             }
           }
         }
@@ -874,6 +973,13 @@ function groupCutPlan(cutPlan) {
 function App() {
   const [tab, setTab] = useState(0);
 
+  // Bar settings — persisted
+  const [barLen, setBarLen] = useState(() => lsGet("sky_barLen", 6400));
+  const [trimAllowance, setTrimAllowance] = useState(() => lsGet("sky_trim", 40));
+  useEffect(() => lsSet("sky_barLen", barLen), [barLen]);
+  useEffect(() => lsSet("sky_trim", trimAllowance), [trimAllowance]);
+  const usable = Math.max(1, barLen - Math.max(0, trimAllowance));
+
   // Plan targets — persisted
   const [targets, setTargets] = useState(() => lsGet("sky_targets", {}));
   useEffect(() => lsSet("sky_targets", targets), [targets]);
@@ -928,10 +1034,10 @@ function App() {
 
   const plan = useMemo(() => {
     if (!pT) return null;
-    return calcPlan(targets, extStock, hwStock);
-  }, [targets, extStock, hwStock, pT]);
+    return calcPlan(targets, extStock, hwStock, usable);
+  }, [targets, extStock, hwStock, pT, usable]);
 
-  const dashResult = useMemo(() => runCalc(extStock, hwStock), [extStock, hwStock]);
+  const dashResult = useMemo(() => runCalc(extStock, hwStock, usable), [extStock, hwStock, usable]);
 
   const setTarget = useCallback((k, v) => {
     setTargets(prev => ({ ...prev, [k]: Math.max(0, Number(v) || 0) }));
@@ -986,10 +1092,10 @@ function App() {
     <div className="app">
       {/* ── Clear-all confirmation modal ── */}
       {showClearConfirm && (
-        <div className="modal-overlay screen-only" onClick={() => setShowClearConfirm(false)}>
+        <div className="modal-overlay screen-only" role="dialog" aria-modal="true" aria-labelledby="modal-title" onClick={() => setShowClearConfirm(false)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
             <div className="modal-icon">🗑️</div>
-            <h3>Clear all data?</h3>
+            <h3 id="modal-title">Clear all data?</h3>
             <p>This will reset all production targets, extrusion stock, and hardware stock to zero across every tab. This cannot be undone.</p>
             <div className="modal-btns">
               <button className="btn-cancel" onClick={() => setShowClearConfirm(false)}>Cancel</button>
@@ -1002,7 +1108,7 @@ function App() {
       {/* ── Header ── */}
       <header className="header screen-only">
         <span className="sky-logo">SKY</span>
-        <span className="header-title">Door Production Calculator v2.0</span>
+        <span className="header-title">Door Production Calculator v3.0</span>
         <div className="header-spacer" />
         <button className="btn-clear" onClick={() => setShowClearConfirm(true)}>
           Clear All
@@ -1048,6 +1154,7 @@ function App() {
                         </span>
                         <input
                           type="number"
+                          inputMode="numeric"
                           min="0"
                           className="field-input"
                           value={targets[`${key}-${color}`] || ""}
@@ -1060,6 +1167,12 @@ function App() {
                 </div>
               ))}
             </div>
+
+            {pT === 0 && (
+              <div className="empty-state">
+                Enter door quantities above to generate a cutting plan and stock check.
+              </div>
+            )}
 
             {pT > 0 && plan && (
               <>
@@ -1082,7 +1195,7 @@ function App() {
                 {/* Extrusions */}
                 <div className="section-title">Extrusions Required</div>
                 <div className="note">
-                  Click any row to expand cutting instructions. Bars are 6,360mm usable (6,400mm raw).
+                  Click any row to expand cutting instructions. Bars are {usable.toLocaleString()}mm usable ({barLen.toLocaleString()}mm raw).
                   Glazing beads 9912/9913 excluded — order separately.
                 </div>
                 <div className="tbl-wrap">
@@ -1104,7 +1217,7 @@ function App() {
                         const groups = isOpen ? groupCutPlan(row.cutPlan) : [];
                         return (
                           <React.Fragment key={row.key}>
-                            <tr className="clickable" onClick={() => toggleRow(row.key)}>
+                            <tr className="clickable" onClick={() => toggleRow(row.key)} aria-expanded={isOpen}>
                               <td className="mono">{row.ref}</td>
                               <td>{row.desc}</td>
                               <td>
@@ -1189,8 +1302,38 @@ function App() {
         {/* TAB 1 — Extrusion Stock */}
         {tab === 1 && (
           <div>
+            <div className="bar-settings">
+              <div className="bar-settings-title">Bar Settings</div>
+              <div className="bar-settings-fields">
+                <div className="field-row">
+                  <span className="field-label">Bar length (mm)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    className="field-input"
+                    value={barLen}
+                    onChange={e => setBarLen(Math.max(1, Number(e.target.value) || 1))}
+                  />
+                </div>
+                <div className="field-row">
+                  <span className="field-label">Trim / defect allowance (mm)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    className="field-input"
+                    value={trimAllowance}
+                    onChange={e => setTrimAllowance(Math.max(0, Number(e.target.value) || 0))}
+                  />
+                </div>
+                <div className="bar-settings-derived">
+                  Usable per bar: <span className="mono">{usable.toLocaleString()}mm</span>
+                </div>
+              </div>
+            </div>
             <div className="section-title" style={{marginBottom:14}}>
-              Extrusion Inventory — 6,360mm usable bars (6,400mm raw)
+              Extrusion Inventory — {usable.toLocaleString()}mm usable bars ({barLen.toLocaleString()}mm raw)
             </div>
             <div className="panel-grid">
               {["Black", "Anodized"].map(color => (
@@ -1208,6 +1351,7 @@ function App() {
                         </span>
                         <input
                           type="number"
+                          inputMode="numeric"
                           min="0"
                           className="field-input"
                           value={extStock[`${r}-${color}`] ?? ""}
@@ -1233,6 +1377,7 @@ function App() {
                     <span className="field-label">{n}</span>
                     <input
                       type="number"
+                      inputMode="numeric"
                       min="0"
                       className="field-input"
                       value={hwStock[n] ?? ""}
@@ -1253,6 +1398,7 @@ function App() {
                       </span>
                       <input
                         type="number"
+                        inputMode="numeric"
                         min="0"
                         className="field-input"
                         value={hwStock[`${n}-${hc}`] ?? ""}
@@ -1425,7 +1571,7 @@ function App() {
                               <td className="td-qty">{r.qty % 1 === 0 ? r.qty : r.qty.toFixed(2)}</td>
                               <td className="td-type">
                                 <span className={`hw-type-badge ${r.type === "u" ? "univ" : "color"}`}>
-                                  {r.type === "u" ? "Universal" : "By colour"}
+                                  {r.type === "u" ? "Universal" : "By color"}
                                 </span>
                               </td>
                             </tr>
@@ -1513,7 +1659,7 @@ function App() {
               <div className="po-section-hd"><h2>2 — Purchase Order (Short Items)</h2></div>
               {extShort > 0 && (
                 <>
-                  <h3>Extrusions to Order — 6,400mm bars</h3>
+                  <h3>Extrusions to Order — {barLen.toLocaleString()}mm bars</h3>
                   <table className="po-table">
                     <thead>
                       <tr><th>REF</th><th>Description</th><th>Color</th><th>Need (bars)</th><th>Have</th><th>Order</th></tr>
@@ -1613,7 +1759,7 @@ function App() {
               <div className="wo-doc-title">Cutting Plan</div>
               <div className="wo-meta">
                 {totalDoors} doors &nbsp;|&nbsp; {printDate} &nbsp;|&nbsp;
-                Bars: 6,400mm raw / 6,360mm usable &nbsp;|&nbsp; Glazing beads 9912/9913 excluded
+                Bars: {barLen.toLocaleString()}mm raw / {usable.toLocaleString()}mm usable &nbsp;|&nbsp; Glazing beads 9912/9913 excluded
               </div>
             </div>
           </div>
@@ -1632,7 +1778,7 @@ function App() {
                   </thead>
                   <tbody>
                     {groups.map((g, gi) => {
-                      const wastePct = ((g.rem / USABLE) * 100).toFixed(1);
+                      const wastePct = ((g.rem / usable) * 100).toFixed(1);
                       return (
                         <tr key={gi}>
                           <td style={{fontFamily:"'JetBrains Mono',monospace",fontWeight:700}}>×{g.count}</td>
