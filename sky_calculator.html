@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SKY Door Production Calculator v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.9/babel.min.js"></script>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #22263a;
+  --border: #2e3350;
+  --accent: #4f8ef7;
+  --accent2: #7c5cbf;
+  --green: #3ecf8e;
+  --red: #f76e6e;
+  --yellow: #f5c542;
+  --text: #e8eaf6;
+  --muted: #7a80a0;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+#app { height: 100%; }
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.sky-logo {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--accent);
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.header-spacer { flex: 1; }
+
+.btn-print {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 16px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.btn-print:hover { opacity: .85; }
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+}
+.tab-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 12px 16px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.content {
+  flex: 1;
+  padding: 24px;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 12px 16px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .8px;
+}
+
+.panel-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.field-label { font-size: 13px; color: var(--text); flex: 1; }
+.field-input {
+  width: 90px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 6px 10px;
+  text-align: right;
+  outline: none;
+  transition: border-color .15s;
+}
+.field-input:focus { border-color: var(--accent); }
+
+.metrics-row {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+.metric-value { font-size: 28px; font-weight: 700; font-family: var(--mono); }
+.metric-value.accent { color: var(--accent); }
+.metric-value.ok { color: var(--green); }
+.metric-value.bad { color: var(--red); }
+
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+  margin-top: 4px;
+}
+
+.note {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 9px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+table { width: 100%; border-collapse: collapse; }
+.tbl-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+th {
+  background: var(--surface2);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .7px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+}
+td {
+  padding: 9px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td { background: rgba(79,142,247,.05); }
+
+.mono { font-family: var(--mono); }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--mono);
+}
+.badge-short { background: rgba(247,110,110,.18); color: var(--red); }
+.badge-ok { background: rgba(62,207,142,.15); color: var(--green); }
+.badge-warn { background: rgba(245,197,66,.15); color: var(--yellow); }
+
+.expand-icon { color: var(--muted); font-size: 11px; user-select: none; }
+
+.sub-row td { background: rgba(255,255,255,.02); padding-top: 6px; padding-bottom: 6px; }
+
+.cut-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+.chip .dt {
+  padding: 2px 5px;
+  font-weight: 700;
+  font-size: 10px;
+  background: var(--accent2);
+  color: #fff;
+}
+.chip .len {
+  padding: 2px 6px;
+  background: var(--surface2);
+  color: var(--text);
+}
+
+.chip-waste {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+}
+.chip-waste .wlabel {
+  padding: 2px 5px;
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 10px;
+}
+.chip-waste .wval {
+  padding: 2px 6px;
+  background: var(--surface2);
+  color: var(--yellow);
+}
+
+.color-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.color-dot.black { background: #555; border: 1px solid #888; }
+.color-dot.anodized { background: var(--accent); }
+
+/* Dashboard */
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+/* Stock tabs */
+.stock-section { margin-bottom: 20px; }
+.stock-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+/* Door specs tab */
+.spec-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.spec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.spec-card-header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.spec-card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.spec-size-badge {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  padding: 4px 12px; border-radius: 20px;
+  background: rgba(79,142,247,.12); color: var(--accent);
+  border: 1px solid rgba(79,142,247,.25);
+  white-space: nowrap;
+}
+.spec-section {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.spec-section:last-child { border-bottom: none; }
+.spec-section-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 7px;
+}
+.spec-section-label::before {
+  content: ''; display: block; width: 3px; height: 13px; border-radius: 2px;
+}
+.spec-section.ext .spec-section-label { color: var(--accent); }
+.spec-section.ext .spec-section-label::before { background: var(--accent); }
+.spec-section.hw .spec-section-label { color: var(--accent2); }
+.spec-section.hw .spec-section-label::before { background: var(--accent2); }
+.spec-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.spec-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid rgba(46,51,80,.4);
+  color: var(--muted);
+  vertical-align: middle;
+}
+.spec-table tr:last-child td { border-bottom: none; }
+.spec-table .td-ref {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--accent); width: 46px;
+}
+.spec-table .td-desc { color: var(--text); }
+.spec-table .td-cut {
+  font-family: var(--mono); font-size: 11px;
+  text-align: right; color: var(--muted); white-space: nowrap;
+}
+.spec-table .td-qty {
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  text-align: right; color: var(--text); width: 32px;
+}
+.spec-table .td-type {
+  width: 52px; text-align: right;
+}
+.hw-type-badge {
+  display: inline-block; font-size: 10px; font-weight: 600;
+  padding: 2px 7px; border-radius: 10px;
+}
+.hw-type-badge.univ {
+  background: rgba(79,142,247,.1); color: var(--accent);
+}
+.hw-type-badge.color {
+  background: rgba(124,92,191,.12); color: var(--accent2);
+}
+.gb-note {
+  font-size: 11px; color: var(--muted);
+  font-style: italic; padding: 8px 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* Print area */
+.print-only { display: none; }
+.screen-only { display: block; }
+
+/* Confirmation modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.65);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+  backdrop-filter: blur(6px);
+}
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 32px 36px;
+  max-width: 400px; width: 92%;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0,0,0,.5);
+}
+.modal-icon { font-size: 36px; margin-bottom: 14px; }
+.modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.modal p { font-size: 13px; color: var(--muted); margin-bottom: 28px; line-height: 1.65; }
+.modal-btns { display: flex; gap: 10px; justify-content: center; }
+.btn-cancel {
+  padding: 10px 24px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-family: var(--font); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: background .15s;
+}
+.btn-cancel:hover { background: var(--border); }
+.btn-danger {
+  padding: 10px 24px;
+  background: rgba(247,110,110,.15); border: 1px solid rgba(247,110,110,.35);
+  border-radius: 8px; color: var(--red);
+  font-family: var(--font); font-size: 13px; font-weight: 700;
+  cursor: pointer; transition: background .15s;
+}
+.btn-danger:hover { background: rgba(247,110,110,.28); }
+.btn-clear {
+  padding: 7px 15px;
+  background: rgba(247,110,110,.1); border: 1px solid rgba(247,110,110,.25);
+  border-radius: 6px; color: var(--red);
+  font-family: var(--font); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all .15s;
+}
+.btn-clear:hover { background: rgba(247,110,110,.2); }
+
+@media print {
+  .screen-only { display: none !important; }
+  .print-only { display: block; }
+
+  @page { margin: 16mm 15mm 20mm; }
+
+  body {
+    background: #fff; color: #111;
+    font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 9pt; line-height: 1.45;
+  }
+
+  /* ── Work-order header ── */
+  .wo-header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding-bottom: 12pt; margin-bottom: 14pt;
+    border-bottom: 3px solid #111;
+  }
+  .wo-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700; font-size: 30pt; letter-spacing: 5px; line-height: 1;
+    color: #111;
+  }
+  .wo-logo-sub {
+    font-size: 7pt; letter-spacing: 2.5px; color: #666;
+    text-transform: uppercase; margin-top: 2pt;
+  }
+  .wo-title-block { text-align: right; }
+  .wo-doc-title { font-size: 15pt; font-weight: 700; margin-bottom: 3pt; }
+  .wo-meta { font-size: 8.5pt; color: #555; }
+
+  /* ── Summary row ── */
+  .wo-summary {
+    display: flex; gap: 8pt; margin-bottom: 16pt;
+  }
+  .wo-card {
+    flex: 1; border: 1.5px solid #ddd; border-radius: 5pt;
+    padding: 8pt 10pt;
+  }
+  .wo-card-label {
+    font-size: 7pt; text-transform: uppercase; letter-spacing: 1px;
+    color: #888; margin-bottom: 3pt;
+  }
+  .wo-card-value {
+    font-size: 20pt; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace; color: #111;
+  }
+  .wo-card-value.warn { color: #b00; }
+  .wo-card-value.good { color: #1a7a40; }
+
+  /* ── Sections ── */
+  .po-section { margin-bottom: 16pt; page-break-inside: avoid; }
+  .po-section-hd {
+    background: #111; color: #fff;
+    padding: 5pt 9pt; margin-bottom: 7pt;
+    display: flex; align-items: center; gap: 7pt;
+  }
+  .po-section-hd h2 {
+    font-size: 9pt; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .7px; margin: 0;
+  }
+  .po-section h3 {
+    font-size: 9.5pt; font-weight: 600; color: #333;
+    margin: 9pt 0 4pt; padding-left: 2pt;
+    border-left: 3pt solid #aaa;
+    padding-left: 6pt;
+  }
+
+  /* ── Tables ── */
+  .po-table {
+    width: 100%; border-collapse: collapse;
+    margin-bottom: 8pt; font-size: 8.5pt;
+  }
+  .po-table thead tr { background: #333; color: #fff; }
+  .po-table th {
+    padding: 5pt 8pt; text-align: left;
+    font-size: 7.5pt; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .po-table td { padding: 4pt 8pt; border-bottom: 1px solid #eee; }
+  .po-table tbody tr:nth-child(even) td { background: #f6f6f6; }
+  .po-table tbody tr:last-child td { border-bottom: none; }
+  .po-table tfoot td {
+    border-top: 2px solid #333; font-weight: 700;
+    background: #f0f0f0;
+  }
+
+  /* ── Status tags ── */
+  .short-tag {
+    display: inline-block;
+    background: #fde8e8; color: #b00;
+    border: 1px solid #f5c0c0; border-radius: 3pt;
+    padding: 1pt 6pt; font-weight: 700; font-size: 8pt;
+  }
+  .ok-tag {
+    display: inline-block;
+    background: #e8f5ee; color: #1a7a40;
+    border: 1px solid #b0ddc4; border-radius: 3pt;
+    padding: 1pt 6pt; font-weight: 600; font-size: 8pt;
+  }
+  .order-qty {
+    display: inline-block;
+    background: #b00; color: #fff;
+    border-radius: 3pt; padding: 1pt 7pt;
+    font-weight: 700; font-size: 9pt;
+  }
+
+  /* ── Cutting plan ── */
+  .cut-ref-block { margin-bottom: 10pt; page-break-inside: avoid; }
+  .cut-ref-hd {
+    border-left: 4pt solid #333;
+    background: #f0f0f0; padding: 5pt 8pt;
+    margin-bottom: 3pt; font-size: 8.5pt;
+  }
+  .cut-ref-hd strong { font-size: 9.5pt; font-family: 'JetBrains Mono', monospace; }
+
+  .po-chips { display: flex; flex-wrap: wrap; gap: 3pt; }
+  .po-chip {
+    display: inline-flex; align-items: stretch;
+    border: 1px solid #ccc; border-radius: 3pt;
+    overflow: hidden; font-family: 'JetBrains Mono', monospace; font-size: 8pt;
+  }
+  .po-chip .pdt { background: #333; color: #fff; padding: 2pt 5pt; font-weight: 700; }
+  .po-chip .plen { padding: 2pt 5pt; color: #222; }
+
+  .page-break { page-break-before: always; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="text/babel">
+const { useState, useMemo, useCallback, useEffect } = React;
+
+// ── localStorage helpers ───────────────────────────────────────────────────
+function lsGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch { return fallback; }
+}
+function lsSet(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+
+// ── Constants ──────────────────────────────────────────────────────────────
+const BAR_LEN = 6400;
+const USABLE   = 6360;
+const GB = new Set([9912, 9913]);
+
+const EN = {
+  9201:"Lock Stile Side Rail",9202:"B-Nose Stile Side Rail",
+  9203:"Hinge Side Rail",9301:"Astragal Stile Side Rail",
+  9302:"B-Nose Stile Side Rail",9303:"Hinge/Lock Stile Side Rail",
+  9902:"Top Rail (Narrow)",9904:"Top Rail (Medium)",
+  9910:"Bottom Rail",9911:'3/16" Glazing Bead',
+  9912:'1" Glazing Bead (Face)',9913:'1" Glazing Bead (Back)',
+  9968:"Astragal Cap"
+};
+
+const BOMS = {
+  "Narrow Stile Single":[[9902,801.6875],[9910,801.6875],[9203,2112.9625],[9203,2112.9625],[9911,3105.15],[9911,3600.45]],
+  "Medium Stile Single":[[9904,719.1375],[9910,719.1375],[9303,2112.9625],[9303,2112.9625],[9911,2774.95],[9911,3527.425]],
+  "Narrow Stile Double":[[9902,801.6875],[9910,801.6875],[9203,2112.9625],[9201,2112.9625],[9968,2112.9625],[9911,3105.15],[9911,3600.45],[9902,801.6875],[9910,801.6875],[9203,2112.9625],[9202,2112.9625],[9911,3105.15],[9911,3600.45]],
+  "Medium Stile Double":[[9904,719.1375],[9910,719.1375],[9303,2112.9625],[9301,2112.9625],[9968,2112.9625],[9913,1336.675],[9912,1336.675],[9913,3527.425],[9912,3527.425],[9904,719.1375],[9910,719.1375],[9303,2112.9625],[9302,2112.9625],[9913,1336.675],[9912,1336.675],[9913,3527.425],[9912,3527.425]]
+};
+
+const HWU = {
+  "Faceplate LH":{ns:.5,ms:.5,nd:0,md:0,t:"c"},
+  "Faceplate RH":{ns:.5,ms:.5,nd:0,md:0,t:"c"},
+  "Zinc Alloy Cyl":{ns:1,ms:1,nd:1,md:1,t:"c"},
+  "Corner Clips":{ns:6,ms:6,nd:12,md:12,t:"u"},
+  "Screw Nylon M8x50":{ns:1,ms:0,nd:1,md:0,t:"u"},
+  "Screw Nylon M8x60":{ns:0,ms:1,nd:0,md:1,t:"u"},
+  "Screw Hex 1/4":{ns:3,ms:3,nd:3,md:3,t:"u"},
+  "Gasket EPDM (m)":{ns:10,ms:10,nd:10,md:10,t:"u"},
+  "Astragal Felt 3mm (m)":{ns:0,ms:0,nd:4.27,md:4.27,t:"u"},
+  "Door Stop Felt 7mm (m)":{ns:0,ms:0,nd:1.8,md:1.8,t:"u"},
+  "Spring":{ns:0,ms:0,nd:9,md:9,t:"u"},
+  "Flushbolt":{ns:0,ms:0,nd:2,md:2,t:"c"},
+  "Deadbolt Lock":{ns:1,ms:1,nd:1,md:1,t:"u"}
+};
+
+const DE = {
+  "9201-Black":31,"9201-Anodized":20,"9202-Black":31,"9202-Anodized":21,
+  "9203-Black":378,"9203-Anodized":209,"9301-Black":13,"9301-Anodized":28,
+  "9302-Black":24,"9302-Anodized":10,"9303-Black":223,"9303-Anodized":122,
+  "9902-Black":99,"9902-Anodized":48,"9904-Black":51,"9904-Anodized":28,
+  "9910-Black":140,"9910-Anodized":83,"9911-Black":1866,"9911-Anodized":978,
+  "9968-Black":48,"9968-Anodized":35
+};
+
+const DH = {
+  "Faceplate LH-Black":400,"Faceplate LH-Gray":200,
+  "Faceplate RH-Black":400,"Faceplate RH-Gray":150,
+  "Zinc Alloy Cyl-Black":900,"Zinc Alloy Cyl-Gray":500,
+  "Corner Clips":7515,"Screw Nylon M8x50":200,"Screw Nylon M8x60":180,
+  "Screw Hex 1/4":1140,"Gasket EPDM (m)":7556,"Astragal Felt 3mm (m)":762,
+  "Door Stop Felt 7mm (m)":152,"Spring":500,
+  "Flushbolt-Black":300,"Flushbolt-Gray":200,"Deadbolt Lock":1400
+};
+
+const DTS = ["Narrow Stile Single","Medium Stile Single","Narrow Stile Double","Medium Stile Double"];
+const KS = {ns:"Narrow Stile Single",ms:"Medium Stile Single",nd:"Narrow Stile Double",md:"Medium Stile Double"};
+const REFS = [9201,9202,9203,9301,9302,9303,9902,9904,9910,9911,9968];
+const ABBR = {"Narrow Stile Single":"NSS","Medium Stile Single":"MSS","Narrow Stile Double":"NSD","Medium Stile Double":"MSD"};
+const SIZES = {"Narrow Stile Single":"3′ × 7′","Medium Stile Single":"3′ × 7′","Narrow Stile Double":"6′ × 7′","Medium Stile Double":"6′ × 7′"};
+const DOOR_TYPE_KEY = {"Narrow Stile Single":"ns","Medium Stile Single":"ms","Narrow Stile Double":"nd","Medium Stile Double":"md"};
+
+// Pre-computed spec rows per door type
+function getBomRows(dtName) {
+  const map = {};
+  for (const [ref, len] of BOMS[dtName]) {
+    const k = `${ref}:${len}`;
+    if (!map[k]) map[k] = { ref, len, qty: 0 };
+    map[k].qty++;
+  }
+  return Object.values(map);
+}
+function getHwRows(dtKey) {
+  return Object.entries(HWU)
+    .map(([name, u]) => ({ name, qty: u[dtKey], type: u.t }))
+    .filter(r => r.qty > 0);
+}
+
+// ── Dashboard helpers ──────────────────────────────────────────────────────
+function simMax(bom, av, color, po) {
+  const st = bom.filter(([r]) => !GB.has(r));
+  const rc = {};
+  st.forEach(([r, c]) => { if (!rc[r]) rc[r] = []; rc[r].push(c); });
+  for (const r of Object.keys(rc)) {
+    if ((av[`${r}-${color}`] || 0) <= 0) {
+      if (!(po[r] || []).some(rem => rem >= Math.min(...rc[r]))) return { count: 0, avail: { ...av }, open: { ...po } };
+    }
+  }
+  const a = { ...av }; let ob = {};
+  for (const r of Object.keys(po)) ob[r] = [...po[r]];
+  const bu = {}; let cnt = 0;
+  for (let d = 0; d < 10000; d++) {
+    let can = true;
+    const to = {}; for (const r of Object.keys(ob)) to[r] = [...ob[r]];
+    const tu = { ...bu };
+    for (const r of Object.keys(rc)) {
+      for (const cut of [...rc[r]].sort((a, b) => b - a)) {
+        let p = false;
+        if (to[r]) {
+          let bi = -1, br = USABLE + 1;
+          to[r].forEach((rem, i) => { if (rem >= cut && rem < br) { bi = i; br = rem; } });
+          if (bi >= 0) { to[r][bi] -= cut; p = true; }
+        }
+        if (!p) {
+          const u = (tu[r] || 0) + 1;
+          if (u > (a[`${r}-${color}`] || 0)) { can = false; break; }
+          tu[r] = u;
+          if (!to[r]) to[r] = [];
+          to[r].push(USABLE - cut);
+        }
+      }
+      if (!can) break;
+    }
+    if (!can) break;
+    ob = to; Object.assign(bu, tu); cnt++;
+  }
+  const na = { ...a };
+  for (const [r, u] of Object.entries(bu)) na[`${r}-${color}`] = (na[`${r}-${color}`] || 0) - u;
+  return { count: cnt, avail: na, open: ob };
+}
+
+function runCalc(es, hs) {
+  const R = {};
+  for (const c of ["Black", "Anodized"]) {
+    let a = { ...es }, o = {};
+    for (const dt of ["Narrow Stile Double", "Medium Stile Double", "Narrow Stile Single", "Medium Stile Single"]) {
+      const r = simMax(BOMS[dt], a, c, o);
+      R[`${dt}-${c}`] = { total: r.count };
+      a = r.avail; o = r.open;
+    }
+  }
+  const hw = {};
+  for (const [n, u] of Object.entries(HWU)) {
+    if (u.t === "c") {
+      for (const [hc, dc] of [["Black", "Black"], ["Gray", "Anodized"]]) {
+        const nd = Math.ceil(
+          u.ns * (R[`Narrow Stile Single-${dc}`]?.total || 0) +
+          u.ms * (R[`Medium Stile Single-${dc}`]?.total || 0) +
+          u.nd * (R[`Narrow Stile Double-${dc}`]?.total || 0) +
+          u.md * (R[`Medium Stile Double-${dc}`]?.total || 0)
+        );
+        if (!nd) continue;
+        const h = hs[`${n}-${hc}`] || 0;
+        hw[`${n} ${hc}`] = { needed: nd, have: h, short: Math.max(0, nd - h) };
+      }
+    } else {
+      let nd = 0;
+      for (const c of ["Black", "Anodized"])
+        nd += u.ns * (R[`Narrow Stile Single-${c}`]?.total || 0) +
+              u.ms * (R[`Medium Stile Single-${c}`]?.total || 0) +
+              u.nd * (R[`Narrow Stile Double-${c}`]?.total || 0) +
+              u.md * (R[`Medium Stile Double-${c}`]?.total || 0);
+      nd = Math.ceil(nd);
+      const h = hs[n] || 0;
+      hw[n] = { needed: nd, have: h, short: Math.max(0, nd - h) };
+    }
+  }
+  R.hw = hw;
+  return R;
+}
+
+// ── Plan calc ─────────────────────────────────────────────────────────────
+function calcPlan(targets, extStock, hwStock) {
+  const ext = {};
+
+  for (const color of ["Black", "Anodized"]) {
+    for (const [key, dtName] of Object.entries(KS)) {
+      const qty = targets[`${key}-${color}`] || 0;
+      if (!qty) continue;
+
+      const bom = BOMS[dtName].filter(([r]) => !GB.has(r));
+      const rc = {};
+      bom.forEach(([r, c]) => { if (!rc[r]) rc[r] = []; rc[r].push(c); });
+
+      for (const [ref, cuts] of Object.entries(rc)) {
+        const mapKey = `${ref}-${color}`;
+        if (!ext[mapKey]) ext[mapKey] = { ref: Number(ref), color, bars: [], openBars: [] };
+
+        const openBars = ext[mapKey].openBars;
+
+        for (let d = 0; d < qty; d++) {
+          const sorted = [...cuts].sort((a, b) => b - a);
+          for (const cut of sorted) {
+            let bi = -1, br = USABLE + 1;
+            openBars.forEach((bar, i) => {
+              if (bar.rem >= cut && bar.rem < br) { bi = i; br = bar.rem; }
+            });
+            if (bi >= 0) {
+              openBars[bi].cuts.push({ dt: ABBR[dtName], len: cut });
+              openBars[bi].rem -= cut;
+            } else {
+              openBars.push({ cuts: [{ dt: ABBR[dtName], len: cut }], rem: USABLE - cut });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const result = {};
+  for (const [mapKey, data] of Object.entries(ext)) {
+    const have = extStock[mapKey] || 0;
+    const bars = data.openBars.length;
+    result[mapKey] = {
+      ref: data.ref,
+      color: data.color,
+      bars,
+      have,
+      short: Math.max(0, bars - have),
+      cutPlan: data.openBars
+    };
+  }
+
+  // Hardware
+  const hw = {};
+  const totals = {};
+  for (const color of ["Black", "Anodized"]) {
+    for (const [key, dtName] of Object.entries(KS)) {
+      const qty = targets[`${key}-${color}`] || 0;
+      if (!totals[dtName]) totals[dtName] = { Black: 0, Anodized: 0 };
+      totals[dtName][color] += qty;
+    }
+  }
+
+  for (const [n, u] of Object.entries(HWU)) {
+    if (u.t === "c") {
+      for (const [hc, dc] of [["Black", "Black"], ["Gray", "Anodized"]]) {
+        const nd = Math.ceil(
+          u.ns * (totals["Narrow Stile Single"]?.[dc] || 0) +
+          u.ms * (totals["Medium Stile Single"]?.[dc] || 0) +
+          u.nd * (totals["Narrow Stile Double"]?.[dc] || 0) +
+          u.md * (totals["Medium Stile Double"]?.[dc] || 0)
+        );
+        if (!nd) continue;
+        const h = hwStock[`${n}-${hc}`] || 0;
+        hw[`${n} ${hc}`] = { needed: nd, have: h, short: Math.max(0, nd - h) };
+      }
+    } else {
+      let nd = 0;
+      for (const color of ["Black", "Anodized"]) {
+        nd +=
+          u.ns * (totals["Narrow Stile Single"]?.[color] || 0) +
+          u.ms * (totals["Medium Stile Single"]?.[color] || 0) +
+          u.nd * (totals["Narrow Stile Double"]?.[color] || 0) +
+          u.md * (totals["Medium Stile Double"]?.[color] || 0);
+      }
+      nd = Math.ceil(nd);
+      const h = hwStock[n] || 0;
+      hw[n] = { needed: nd, have: h, short: Math.max(0, nd - h) };
+    }
+  }
+
+  return { ext: result, hw };
+}
+
+function groupCutPlan(cutPlan) {
+  const map = {};
+  for (const bar of cutPlan) {
+    const sig = bar.cuts.map(c => `${c.dt}:${c.len.toFixed(4)}`).join("|");
+    if (!map[sig]) map[sig] = { sig, cuts: bar.cuts, rem: bar.rem, count: 0 };
+    map[sig].count++;
+  }
+  return Object.values(map);
+}
+
+// ── App ───────────────────────────────────────────────────────────────────
+function App() {
+  const [tab, setTab] = useState(0);
+
+  // Plan targets — persisted
+  const [targets, setTargets] = useState(() => lsGet("sky_targets", {}));
+  useEffect(() => lsSet("sky_targets", targets), [targets]);
+
+  // Extrusion stock — persisted (falls back to built-in defaults on first load)
+  const [extStock, setExtStock] = useState(() => {
+    const defaults = {};
+    for (const r of REFS) for (const c of ["Black", "Anodized"]) defaults[`${r}-${c}`] = DE[`${r}-${c}`] || 0;
+    return lsGet("sky_ext", defaults);
+  });
+  useEffect(() => lsSet("sky_ext", extStock), [extStock]);
+
+  // Hardware stock — persisted (falls back to built-in defaults on first load)
+  const [hwStock, setHwStock] = useState(() => {
+    const defaults = {};
+    for (const [n, u] of Object.entries(HWU)) {
+      if (u.t === "c") {
+        for (const hc of ["Black", "Gray"]) defaults[`${n}-${hc}`] = DH[`${n}-${hc}`] || 0;
+      } else {
+        defaults[n] = DH[n] || 0;
+      }
+    }
+    return lsGet("sky_hw", defaults);
+  });
+  useEffect(() => lsSet("sky_hw", hwStock), [hwStock]);
+
+  // Expanded rows in plan table
+  const [expanded, setExpanded] = useState({});
+
+  // Clear-all confirmation modal
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+
+  const clearAll = useCallback(() => {
+    setTargets({});
+    setExtStock(() => {
+      const s = {};
+      for (const r of REFS) for (const c of ["Black","Anodized"]) s[`${r}-${c}`] = 0;
+      return s;
+    });
+    setHwStock(() => {
+      const s = {};
+      for (const [n, u] of Object.entries(HWU)) {
+        if (u.t === "c") for (const hc of ["Black","Gray"]) s[`${n}-${hc}`] = 0;
+        else s[n] = 0;
+      }
+      return s;
+    });
+    setShowClearConfirm(false);
+  }, []);
+
+  const pT = useMemo(() => Object.values(targets).reduce((a, v) => a + (Number(v) || 0), 0), [targets]);
+
+  const plan = useMemo(() => {
+    if (!pT) return null;
+    return calcPlan(targets, extStock, hwStock);
+  }, [targets, extStock, hwStock, pT]);
+
+  const dashResult = useMemo(() => runCalc(extStock, hwStock), [extStock, hwStock]);
+
+  const setTarget = useCallback((k, v) => {
+    setTargets(prev => ({ ...prev, [k]: Math.max(0, Number(v) || 0) }));
+  }, []);
+
+  const setExt = useCallback((k, v) => {
+    setExtStock(prev => ({ ...prev, [k]: Math.max(0, Number(v) || 0) }));
+  }, []);
+
+  const setHw = useCallback((k, v) => {
+    setHwStock(prev => ({ ...prev, [k]: Math.max(0, Number(v) || 0) }));
+  }, []);
+
+  const toggleRow = useCallback((k) => {
+    setExpanded(prev => ({ ...prev, [k]: !prev[k] }));
+  }, []);
+
+  // Derived plan data
+  const planExtRows = useMemo(() => {
+    if (!plan) return [];
+    return Object.entries(plan.ext)
+      .map(([key, d]) => ({ key, ...d, desc: EN[d.ref] || String(d.ref) }))
+      .sort((a, b) => b.short - a.short || b.bars - a.bars);
+  }, [plan]);
+
+  const planHwRows = useMemo(() => {
+    if (!plan) return [];
+    return Object.entries(plan.hw)
+      .map(([name, d]) => ({ name, ...d }))
+      .sort((a, b) => b.short - a.short);
+  }, [plan]);
+
+  const totalDoors = useMemo(() => pT, [pT]);
+  const extShort = useMemo(() => plan ? planExtRows.filter(r => r.short > 0).length : 0, [plan, planExtRows]);
+  const hwShort = useMemo(() => plan ? planHwRows.filter(r => r.short > 0).length : 0, [plan, planHwRows]);
+
+  // Dashboard
+  const dashTotals = useMemo(() => {
+    let black = 0, anodized = 0, si = 0;
+    for (const dt of DTS) {
+      black += dashResult[`${dt}-Black`]?.total || 0;
+      anodized += dashResult[`${dt}-Anodized`]?.total || 0;
+    }
+    si = Object.values(dashResult.hw || {}).filter(v => v.short > 0).length;
+    return { black, anodized, total: black + anodized, si };
+  }, [dashResult]);
+
+  // Print date
+  const printDate = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+  return (
+    <div className="app">
+      {/* ── Clear-all confirmation modal ── */}
+      {showClearConfirm && (
+        <div className="modal-overlay screen-only" onClick={() => setShowClearConfirm(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()}>
+            <div className="modal-icon">🗑️</div>
+            <h3>Clear all data?</h3>
+            <p>This will reset all production targets, extrusion stock, and hardware stock to zero across every tab. This cannot be undone.</p>
+            <div className="modal-btns">
+              <button className="btn-cancel" onClick={() => setShowClearConfirm(false)}>Cancel</button>
+              <button className="btn-danger" onClick={clearAll}>Clear All</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Header ── */}
+      <header className="header screen-only">
+        <span className="sky-logo">SKY</span>
+        <span className="header-title">Door Production Calculator v2.0</span>
+        <div className="header-spacer" />
+        <button className="btn-clear" onClick={() => setShowClearConfirm(true)}>
+          Clear All
+        </button>
+        {pT > 0 && <>
+          <div style={{width:1,height:22,background:"var(--border)",margin:"0 8px"}} />
+          <button className="btn-print" onClick={() => window.print()}>
+            🖨 Print Work Order
+          </button>
+        </>}
+      </header>
+
+      {/* ── Tabs ── */}
+      <div className="tabs screen-only">
+        {["Plan a Run", "Extrusion Stock", "Hardware Stock", "Dashboard", "Door Specs"].map((label, i) => (
+          <button key={i} className={`tab-btn${tab === i ? " active" : ""}`} onClick={() => setTab(i)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── Main Content ── */}
+      <div className="content screen-only">
+
+        {/* TAB 0 — Plan a Run */}
+        {tab === 0 && (
+          <div>
+            <div className="panel-grid">
+              {["Black", "Anodized"].map(color => (
+                <div className="panel" key={color}>
+                  <div className="panel-header">
+                    <span className={`color-dot ${color.toLowerCase()}`} />
+                    {color}
+                  </div>
+                  <div className="panel-body">
+                    {Object.entries(KS).map(([key, label]) => (
+                      <div className="field-row" key={key}>
+                        <span className="field-label">
+                          {label}
+                          <span style={{marginLeft:7,fontSize:11,fontFamily:"var(--mono)",color:"var(--muted)",fontWeight:500}}>
+                            {SIZES[label]}
+                          </span>
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          className="field-input"
+                          value={targets[`${key}-${color}`] || ""}
+                          onChange={e => setTarget(`${key}-${color}`, e.target.value)}
+                          placeholder="0"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {pT > 0 && plan && (
+              <>
+                {/* Metrics */}
+                <div className="metrics-row">
+                  <div className="metric-card">
+                    <span className="metric-label">Total Doors</span>
+                    <span className="metric-value accent">{totalDoors}</span>
+                  </div>
+                  <div className="metric-card">
+                    <span className="metric-label">Extrusions Short</span>
+                    <span className={`metric-value ${extShort === 0 ? "ok" : "bad"}`}>{extShort}</span>
+                  </div>
+                  <div className="metric-card">
+                    <span className="metric-label">Hardware Short</span>
+                    <span className={`metric-value ${hwShort === 0 ? "ok" : "bad"}`}>{hwShort}</span>
+                  </div>
+                </div>
+
+                {/* Extrusions */}
+                <div className="section-title">Extrusions Required</div>
+                <div className="note">
+                  Click any row to expand cutting instructions. Bars are 6,360mm usable (6,400mm raw).
+                  Glazing beads 9912/9913 excluded — order separately.
+                </div>
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>REF</th>
+                        <th>Description</th>
+                        <th>Color</th>
+                        <th>Bars Needed</th>
+                        <th>In Stock</th>
+                        <th>Status</th>
+                        <th style={{width:30}}></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {planExtRows.map(row => {
+                        const isOpen = expanded[row.key];
+                        const groups = isOpen ? groupCutPlan(row.cutPlan) : [];
+                        return (
+                          <React.Fragment key={row.key}>
+                            <tr className="clickable" onClick={() => toggleRow(row.key)}>
+                              <td className="mono">{row.ref}</td>
+                              <td>{row.desc}</td>
+                              <td>
+                                <span className={`color-dot ${row.color.toLowerCase()}`} />
+                                {row.color}
+                              </td>
+                              <td className="mono">{row.bars}</td>
+                              <td className="mono">{row.have}</td>
+                              <td>
+                                {row.short > 0
+                                  ? <span className="badge badge-short">SHORT {row.short}</span>
+                                  : <span className="badge badge-ok">OK</span>
+                                }
+                              </td>
+                              <td className="expand-icon" style={{textAlign:"center"}}>{isOpen ? "▲" : "▼"}</td>
+                            </tr>
+                            {isOpen && groups.map((g, gi) => (
+                              <tr className="sub-row" key={gi}>
+                                <td colSpan={2} className="mono" style={{color:"var(--muted)",fontSize:12}}>
+                                  ×{g.count} {g.count === 1 ? "bar" : "bars"}
+                                </td>
+                                <td colSpan={4}>
+                                  <div className="cut-chips">
+                                    {g.cuts.map((c, ci) => (
+                                      <span className="chip" key={ci}>
+                                        <span className="dt">{c.dt}</span>
+                                        <span className="len">{c.len.toFixed(2)}mm</span>
+                                      </span>
+                                    ))}
+                                    <span className="chip-waste">
+                                      <span className="wlabel">rem:</span>
+                                      <span className="wval">{g.rem.toFixed(2)}mm</span>
+                                    </span>
+                                  </div>
+                                </td>
+                                <td />
+                              </tr>
+                            ))}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Hardware */}
+                <div className="section-title">Hardware Required</div>
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Needed</th>
+                        <th>In Stock</th>
+                        <th>Short</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {planHwRows.map(row => (
+                        <tr key={row.name}>
+                          <td>{row.name}</td>
+                          <td className="mono">{row.needed}</td>
+                          <td className="mono">{row.have}</td>
+                          <td className="mono">{row.short > 0 ? row.short : "—"}</td>
+                          <td>
+                            {row.short > 0
+                              ? <span className="badge badge-short">SHORT {row.short}</span>
+                              : <span className="badge badge-ok">OK</span>
+                            }
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* TAB 1 — Extrusion Stock */}
+        {tab === 1 && (
+          <div>
+            <div className="section-title" style={{marginBottom:14}}>
+              Extrusion Inventory — 6,360mm usable bars (6,400mm raw)
+            </div>
+            <div className="panel-grid">
+              {["Black", "Anodized"].map(color => (
+                <div className="panel" key={color}>
+                  <div className="panel-header">
+                    <span className={`color-dot ${color.toLowerCase()}`} />
+                    {color}
+                  </div>
+                  <div className="panel-body">
+                    {REFS.map(r => (
+                      <div className="field-row" key={r}>
+                        <span className="field-label">
+                          <span className="mono" style={{color:"var(--muted)",fontSize:11}}>{r} </span>
+                          {EN[r]}
+                        </span>
+                        <input
+                          type="number"
+                          min="0"
+                          className="field-input"
+                          value={extStock[`${r}-${color}`] ?? ""}
+                          onChange={e => setExt(`${r}-${color}`, e.target.value)}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2 — Hardware Stock */}
+        {tab === 2 && (
+          <div className="panel-grid" style={{gridTemplateColumns:"1fr 1fr"}}>
+            <div className="panel">
+              <div className="panel-header">Universal Items</div>
+              <div className="panel-body">
+                {Object.entries(HWU).filter(([, u]) => u.t === "u").map(([n]) => (
+                  <div className="field-row" key={n}>
+                    <span className="field-label">{n}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      className="field-input"
+                      value={hwStock[n] ?? ""}
+                      onChange={e => setHw(n, e.target.value)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="panel">
+              <div className="panel-header">Color-Specific Items</div>
+              <div className="panel-body">
+                {Object.entries(HWU).filter(([, u]) => u.t === "c").map(([n]) =>
+                  ["Black", "Gray"].map(hc => (
+                    <div className="field-row" key={`${n}-${hc}`}>
+                      <span className="field-label">
+                        {n} <span style={{color:"var(--muted)",fontSize:12}}>({hc})</span>
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        className="field-input"
+                        value={hwStock[`${n}-${hc}`] ?? ""}
+                        onChange={e => setHw(`${n}-${hc}`, e.target.value)}
+                      />
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3 — Dashboard */}
+        {tab === 3 && (
+          <div>
+            <div className="dash-grid">
+              <div className="metric-card">
+                <span className="metric-label">Total Doors</span>
+                <span className="metric-value accent">{dashTotals.total}</span>
+              </div>
+              <div className="metric-card">
+                <span className="metric-label">Black</span>
+                <span className="metric-value" style={{color:"var(--text)"}}>{dashTotals.black}</span>
+              </div>
+              <div className="metric-card">
+                <span className="metric-label">Anodized</span>
+                <span className="metric-value" style={{color:"var(--accent)"}}>{dashTotals.anodized}</span>
+              </div>
+              <div className="metric-card">
+                <span className="metric-label">Hardware</span>
+                <span className={`metric-value ${dashTotals.si === 0 ? "ok" : "bad"}`}>
+                  {dashTotals.si === 0 ? "All Clear" : `${dashTotals.si} Short`}
+                </span>
+              </div>
+            </div>
+
+            <div className="section-title">Capacity by Door Type</div>
+            <div className="tbl-wrap" style={{marginBottom:24}}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Door Type</th>
+                    <th>Black</th>
+                    <th>Anodized</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {DTS.map(dt => {
+                    const b = dashResult[`${dt}-Black`]?.total || 0;
+                    const a = dashResult[`${dt}-Anodized`]?.total || 0;
+                    return (
+                      <tr key={dt}>
+                        <td>
+                          {dt}
+                          <span style={{marginLeft:8,fontSize:11,fontFamily:"var(--mono)",color:"var(--muted)"}}>{SIZES[dt]}</span>
+                        </td>
+                        <td className="mono">{b}</td>
+                        <td className="mono">{a}</td>
+                        <td className="mono" style={{fontWeight:600}}>{b + a}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr style={{borderTop:"2px solid var(--border)"}}>
+                    <td style={{fontWeight:700}}>Total</td>
+                    <td className="mono" style={{fontWeight:700}}>{dashTotals.black}</td>
+                    <td className="mono" style={{fontWeight:700}}>{dashTotals.anodized}</td>
+                    <td className="mono" style={{fontWeight:700}}>{dashTotals.total}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {dashTotals.si > 0 && (
+              <>
+                <div className="section-title">Hardware Shortages</div>
+                <div className="tbl-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Needed</th>
+                        <th>Have</th>
+                        <th>Short</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(dashResult.hw)
+                        .filter(([, v]) => v.short > 0)
+                        .sort((a, b) => b[1].short - a[1].short)
+                        .map(([name, v]) => (
+                          <tr key={name}>
+                            <td>{name}</td>
+                            <td className="mono">{v.needed}</td>
+                            <td className="mono">{v.have}</td>
+                            <td className="mono">
+                              <span className="badge badge-short">{v.short}</span>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4 — Door Specs */}
+        {tab === 4 && (
+          <div>
+            <div className="section-title" style={{marginBottom:16}}>Door Specifications — Extrusions &amp; Hardware per Door</div>
+            <div className="spec-grid">
+              {DTS.map(dtName => {
+                const dtKey = DOOR_TYPE_KEY[dtName];
+                const bomRows = getBomRows(dtName);
+                const hwRows = getHwRows(dtKey);
+                const hasGlazingBead = bomRows.some(r => GB.has(r.ref));
+                return (
+                  <div className="spec-card" key={dtName}>
+                    <div className="spec-card-header">
+                      <span className="spec-card-title">{dtName}</span>
+                      <span className="spec-size-badge">{SIZES[dtName]}</span>
+                    </div>
+
+                    {/* Extrusions */}
+                    <div className="spec-section ext">
+                      <div className="spec-section-label">Extrusions</div>
+                      <table className="spec-table">
+                        <thead>
+                          <tr>
+                            <td className="td-ref" style={{color:"var(--muted)",fontWeight:600,fontSize:10}}>REF</td>
+                            <td className="td-desc" style={{color:"var(--muted)",fontWeight:600,fontSize:10}}>Description</td>
+                            <td className="td-cut" style={{color:"var(--muted)",fontWeight:600,fontSize:10}}>Cut (mm)</td>
+                            <td className="td-qty" style={{color:"var(--muted)",fontWeight:600,fontSize:10}}>Qty</td>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {bomRows.map((r, i) => (
+                            <tr key={i}>
+                              <td className="td-ref">{r.ref}</td>
+                              <td className="td-desc">{EN[r.ref]}</td>
+                              <td className="td-cut">{r.len.toFixed(2)}</td>
+                              <td className="td-qty">×{r.qty}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {hasGlazingBead && (
+                        <div className="gb-note">* Glazing beads 9912/9913 ordered separately</div>
+                      )}
+                    </div>
+
+                    {/* Hardware */}
+                    <div className="spec-section hw">
+                      <div className="spec-section-label">Hardware per Door</div>
+                      <table className="spec-table">
+                        <thead>
+                          <tr>
+                            <td className="td-desc" style={{color:"var(--muted)",fontWeight:600,fontSize:10}}>Item</td>
+                            <td className="td-qty" style={{color:"var(--muted)",fontWeight:600,fontSize:10}}>Qty</td>
+                            <td className="td-type" style={{color:"var(--muted)",fontWeight:600,fontSize:10,textAlign:"right"}}>Type</td>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {hwRows.map((r, i) => (
+                            <tr key={i}>
+                              <td className="td-desc">{r.name}</td>
+                              <td className="td-qty">{r.qty % 1 === 0 ? r.qty : r.qty.toFixed(2)}</td>
+                              <td className="td-type">
+                                <span className={`hw-type-badge ${r.type === "u" ? "univ" : "color"}`}>
+                                  {r.type === "u" ? "Universal" : "By colour"}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ── Print Area ── */}
+      {plan && (
+        <div className="print-only">
+
+          {/* Work-order header */}
+          <div className="wo-header">
+            <div>
+              <div className="wo-logo">SKY</div>
+              <div className="wo-logo-sub">Door Systems</div>
+            </div>
+            <div className="wo-title-block">
+              <div className="wo-doc-title">Production Work Order</div>
+              <div className="wo-meta">Date: {printDate}&nbsp;&nbsp;|&nbsp;&nbsp;SKY Production Calculator</div>
+            </div>
+          </div>
+
+          {/* Summary cards */}
+          <div className="wo-summary">
+            <div className="wo-card">
+              <div className="wo-card-label">Total Doors</div>
+              <div className="wo-card-value">{totalDoors}</div>
+            </div>
+            <div className="wo-card">
+              <div className="wo-card-label">Extrusion Lines</div>
+              <div className="wo-card-value">{planExtRows.length}</div>
+            </div>
+            <div className="wo-card">
+              <div className="wo-card-label">Extrusions Short</div>
+              <div className={`wo-card-value ${extShort > 0 ? "warn" : "good"}`}>
+                {extShort > 0 ? extShort : "✓"}
+              </div>
+            </div>
+            <div className="wo-card">
+              <div className="wo-card-label">Hardware Short</div>
+              <div className={`wo-card-value ${hwShort > 0 ? "warn" : "good"}`}>
+                {hwShort > 0 ? hwShort : "✓"}
+              </div>
+            </div>
+          </div>
+
+          {/* §1 Production Target */}
+          <div className="po-section">
+            <div className="po-section-hd"><h2>1 — Production Target</h2></div>
+            <table className="po-table">
+              <thead>
+                <tr><th>Door Type</th><th>Color</th><th>Quantity</th></tr>
+              </thead>
+              <tbody>
+                {Object.entries(KS).map(([key, label]) =>
+                  ["Black","Anodized"].map(color => {
+                    const qty = targets[`${key}-${color}`] || 0;
+                    if (!qty) return null;
+                    return (
+                      <tr key={`${key}-${color}`}>
+                        <td>{label}</td><td>{color}</td><td style={{fontWeight:600}}>{qty}</td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+              <tfoot>
+                <tr><td colSpan={2}>Total</td><td>{totalDoors}</td></tr>
+              </tfoot>
+            </table>
+          </div>
+
+          {/* §2 Purchase Order (only if something is short) */}
+          {(extShort > 0 || hwShort > 0) && (
+            <div className="po-section">
+              <div className="po-section-hd"><h2>2 — Purchase Order (Short Items)</h2></div>
+              {extShort > 0 && (
+                <>
+                  <h3>Extrusions to Order — 6,400mm bars</h3>
+                  <table className="po-table">
+                    <thead>
+                      <tr><th>REF</th><th>Description</th><th>Color</th><th>Need (bars)</th><th>Have</th><th>Order</th></tr>
+                    </thead>
+                    <tbody>
+                      {planExtRows.filter(r => r.short > 0).map(row => (
+                        <tr key={row.key}>
+                          <td style={{fontFamily:"'JetBrains Mono',monospace",fontWeight:600}}>{row.ref}</td>
+                          <td>{row.desc}</td>
+                          <td>{row.color}</td>
+                          <td>{row.bars}</td>
+                          <td>{row.have}</td>
+                          <td><span className="order-qty">{row.short}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+              {hwShort > 0 && (
+                <>
+                  <h3>Hardware to Order</h3>
+                  <table className="po-table">
+                    <thead>
+                      <tr><th>Item</th><th>Needed</th><th>Have</th><th>Order</th></tr>
+                    </thead>
+                    <tbody>
+                      {planHwRows.filter(r => r.short > 0).map(row => (
+                        <tr key={row.name}>
+                          <td>{row.name}</td>
+                          <td>{row.needed}</td>
+                          <td>{row.have}</td>
+                          <td><span className="order-qty">{row.short}</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* §3 All Extrusions */}
+          <div className="po-section">
+            <div className="po-section-hd">
+              <h2>{extShort > 0 || hwShort > 0 ? "3" : "2"} — All Extrusions Required</h2>
+            </div>
+            <table className="po-table">
+              <thead>
+                <tr><th>REF</th><th>Description</th><th>Color</th><th>Bars Needed</th><th>In Stock</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {planExtRows.map(row => (
+                  <tr key={row.key}>
+                    <td style={{fontFamily:"'JetBrains Mono',monospace",fontWeight:600}}>{row.ref}</td>
+                    <td>{row.desc}</td><td>{row.color}</td>
+                    <td style={{fontWeight:600}}>{row.bars}</td>
+                    <td>{row.have}</td>
+                    <td>{row.short > 0 ? <span className="short-tag">SHORT {row.short}</span> : <span className="ok-tag">OK</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* §4 All Hardware */}
+          <div className="po-section">
+            <div className="po-section-hd">
+              <h2>{extShort > 0 || hwShort > 0 ? "4" : "3"} — All Hardware Required</h2>
+            </div>
+            <table className="po-table">
+              <thead>
+                <tr><th>Item</th><th>Needed</th><th>In Stock</th><th>Short</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {planHwRows.map(row => (
+                  <tr key={row.name}>
+                    <td>{row.name}</td>
+                    <td style={{fontWeight:600}}>{row.needed}</td>
+                    <td>{row.have}</td>
+                    <td>{row.short > 0 ? <span className="short-tag">{row.short}</span> : "—"}</td>
+                    <td>{row.short > 0 ? <span className="short-tag">SHORT</span> : <span className="ok-tag">OK</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Cutting Plan — new page */}
+          <div className="page-break" />
+          <div className="wo-header" style={{marginBottom:"14pt"}}>
+            <div>
+              <div className="wo-logo">SKY</div>
+              <div className="wo-logo-sub">Door Systems</div>
+            </div>
+            <div className="wo-title-block">
+              <div className="wo-doc-title">Cutting Plan</div>
+              <div className="wo-meta">
+                {totalDoors} doors &nbsp;|&nbsp; {printDate} &nbsp;|&nbsp;
+                Bars: 6,400mm raw / 6,360mm usable &nbsp;|&nbsp; Glazing beads 9912/9913 excluded
+              </div>
+            </div>
+          </div>
+
+          {planExtRows.map(row => {
+            const groups = groupCutPlan(row.cutPlan);
+            return (
+              <div className="cut-ref-block" key={row.key}>
+                <div className="cut-ref-hd">
+                  <strong>{row.ref}</strong> &nbsp;—&nbsp; {row.desc} &nbsp;|&nbsp; {row.color} &nbsp;|&nbsp; {row.bars} bar{row.bars !== 1 ? "s" : ""}
+                  {row.short > 0 && <span className="short-tag" style={{marginLeft:8}}>SHORT {row.short}</span>}
+                </div>
+                <table className="po-table">
+                  <thead>
+                    <tr><th>Qty</th><th>Cuts on Each Bar</th><th>Waste mm</th><th>Waste %</th></tr>
+                  </thead>
+                  <tbody>
+                    {groups.map((g, gi) => {
+                      const wastePct = ((g.rem / USABLE) * 100).toFixed(1);
+                      return (
+                        <tr key={gi}>
+                          <td style={{fontFamily:"'JetBrains Mono',monospace",fontWeight:700}}>×{g.count}</td>
+                          <td>
+                            <div className="po-chips">
+                              {g.cuts.map((c, ci) => (
+                                <span className="po-chip" key={ci}>
+                                  <span className="pdt">{c.dt}</span>
+                                  <span className="plen">{c.len.toFixed(2)}</span>
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td style={{fontFamily:"'JetBrains Mono',monospace"}}>{g.rem.toFixed(1)}</td>
+                          <td style={{color: parseFloat(wastePct) > 10 ? "#b00" : "#1a7a40", fontWeight:600}}>{wastePct}%</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("app"));
+root.render(<App />);
+</script>
+</body>
+</html>
